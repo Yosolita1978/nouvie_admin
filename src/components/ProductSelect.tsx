@@ -6,12 +6,10 @@ import { Product, OrderItem, ProductSelectProps } from '@/types';
 export default function ProductSelect({ onAddToOrder }: ProductSelectProps) {
   const [products, setProducts] = useState<Product[]>([]);
   const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
-  const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Fetch products on mount
   useEffect(() => {
     async function fetchProducts() {
       try {
@@ -34,27 +32,16 @@ export default function ProductSelect({ onAddToOrder }: ProductSelectProps) {
     fetchProducts();
   }, []);
 
-  // Filter products based on search and category
   useEffect(() => {
     let filtered = products;
 
-    // Filter by category
     if (selectedCategory !== 'all') {
       filtered = filtered.filter(product => product.uso === selectedCategory);
     }
 
-    // Filter by search term
-    if (searchTerm) {
-      filtered = filtered.filter(product =>
-        product.nombre.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        product.tipo.toLowerCase().includes(searchTerm.toLowerCase())
-      );
-    }
-
     setFilteredProducts(filtered);
-  }, [searchTerm, selectedCategory, products]);
+  }, [selectedCategory, products]);
 
-  // Get unique categories
   const categories = ['all', ...Array.from(new Set(products.map(p => p.uso)))];
 
   const handleAddToOrder = (product: Product, quantity: number) => {
@@ -71,62 +58,47 @@ export default function ProductSelect({ onAddToOrder }: ProductSelectProps) {
 
   if (loading) {
     return (
-      <div className="w-full p-4 border border-lapis rounded-lg bg-aquamarine/10">
-        <div className="animate-pulse text-cobalt">Cargando productos...</div>
+      <div className="w-full p-6 border-2 border-lapis rounded-xl bg-aquamarine-10">
+        <div className="animate-pulse text-cobalt text-center text-lg">Cargando productos...</div>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="w-full p-4 border border-coquelicot rounded-lg bg-coquelicot/10">
-        <div className="text-coquelicot font-medium">{error}</div>
+      <div className="w-full p-6 border-2 border-coquelicot rounded-xl bg-coquelicot-10">
+        <div className="text-coquelicot font-semibold text-center">{error}</div>
       </div>
     );
   }
 
   return (
-    <div className="w-full space-y-4">
-      <h3 className="text-lg font-semibold text-cobalt">Seleccionar Productos</h3>
+    <div className="w-full">
+      <h3 className="text-base font-semibold text-gray-800 mb-3">
+        🛍️ Productos
+      </h3>
       
-      {/* Search Bar */}
-      <div className="relative">
-        <input
-          type="text"
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          placeholder="Buscar productos..."
-          className="w-full p-3 text-base border border-lapis rounded-lg focus:border-cobalt focus:ring-2 focus:ring-cobalt/20 outline-none"
-        />
-        {searchTerm && (
-          <button
-            onClick={() => setSearchTerm('')}
-            className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
-          >
-            ✕
-          </button>
-        )}
+      {/* Category Filter - Mobile Optimized */}
+      <div className="mb-4">
+        <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
+          {categories.map(category => (
+            <button
+              key={category}
+              onClick={() => setSelectedCategory(category)}
+              className={`flex-shrink-0 px-4 py-2 rounded-full text-sm font-semibold transition-all ${
+                selectedCategory === category
+                  ? 'bg-cobalt text-white shadow-md'
+                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200 active:bg-gray-300'
+              }`}
+            >
+              {category === 'all' ? 'Todos' : category}
+            </button>
+          ))}
+        </div>
       </div>
 
-      {/* Category Filter */}
-      <div className="flex flex-wrap gap-2">
-        {categories.map(category => (
-          <button
-            key={category}
-            onClick={() => setSelectedCategory(category)}
-            className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-              selectedCategory === category
-                ? 'bg-cobalt text-white'
-                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-            }`}
-          >
-            {category === 'all' ? 'Todos' : category}
-          </button>
-        ))}
-      </div>
-
-      {/* Products List */}
-      <div className="space-y-2 max-h-96 overflow-y-auto">
+      {/* Products List - Mobile Optimized */}
+      <div className="space-y-3 max-h-80 overflow-y-auto">
         {filteredProducts.length > 0 ? (
           filteredProducts.map((product) => (
             <ProductCard 
@@ -136,8 +108,9 @@ export default function ProductSelect({ onAddToOrder }: ProductSelectProps) {
             />
           ))
         ) : (
-          <div className="p-4 text-center text-gray-500">
-            No se encontraron productos
+          <div className="p-8 text-center text-gray-500">
+            <div className="text-4xl mb-2">📦</div>
+            <div>No hay productos disponibles</div>
           </div>
         )}
       </div>
@@ -145,7 +118,7 @@ export default function ProductSelect({ onAddToOrder }: ProductSelectProps) {
   );
 }
 
-// Individual Product Card Component
+// Individual Product Card Component - Mobile First
 function ProductCard({ 
   product, 
   onAddToOrder 
@@ -154,8 +127,10 @@ function ProductCard({
   onAddToOrder: (product: Product, quantity: number) => void;
 }) {
   const [quantity, setQuantity] = useState(1);
+  const [isAdding, setIsAdding] = useState(false);
   
   const isLowStock = product.stockStatus.includes('🔴');
+  
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat('es-CO', {
       style: 'currency',
@@ -164,48 +139,92 @@ function ProductCard({
     }).format(price);
   };
 
+  const handleAddToOrder = async () => {
+    setIsAdding(true);
+    onAddToOrder(product, quantity);
+    
+    // Brief feedback animation
+    setTimeout(() => {
+      setIsAdding(false);
+      setQuantity(1); // Reset quantity
+    }, 300);
+  };
+
   return (
-    <div className={`p-4 border rounded-lg bg-white ${isLowStock ? 'border-coquelicot/50 bg-coquelicot/5' : 'border-gray-200'}`}>
-      <div className="flex justify-between items-start mb-2">
-        <div className="flex-1">
-          <h4 className="font-medium text-gray-900 text-sm leading-tight">{product.nombre}</h4>
-          <p className="text-xs text-gray-600 mt-1">{product.tipo}</p>
+    <div className={`p-4 border-2 rounded-xl bg-white transition-all ${
+      isLowStock 
+        ? 'border-coquelicot-50 bg-coquelicot-5' 
+        : 'border-gray-200 hover:border-lapis active:border-cobalt'
+    }`}>
+      {/* Product Info */}
+      <div className="mb-3">
+        <div className="flex justify-between items-start mb-2">
+          <div className="flex-1 min-w-0 pr-3">
+            <h4 className="font-semibold text-gray-900 text-base leading-tight truncate">
+              {product.nombre}
+            </h4>
+            <p className="text-sm text-gray-600 mt-1">{product.tipo}</p>
+          </div>
+          <div className="text-right flex-shrink-0">
+            <div className="font-bold text-cobalt text-lg">{formatPrice(product.precio)}</div>
+            <div className="text-xs text-gray-500">por {product.um}</div>
+          </div>
         </div>
-        <div className="ml-2 text-right">
-          <div className="font-bold text-cobalt">{formatPrice(product.precio)}</div>
-          <div className="text-xs text-gray-500">por {product.um}</div>
-        </div>
-      </div>
-      
-      <div className="flex items-center justify-between">
-        <div className="flex items-center space-x-2">
+        
+        {/* Status and Category Tags */}
+        <div className="flex items-center gap-2 flex-wrap">
           <span className="text-xs">{product.stockStatus}</span>
-          <span className="text-xs px-2 py-1 bg-gray-100 rounded text-gray-600">
+          <span className="text-xs px-2 py-1 bg-gray-100 rounded-full text-gray-600 font-medium">
             {product.uso}
           </span>
         </div>
-        
-        <div className="flex items-center space-x-2">
-          <input
-            type="number"
-            min="1"
-            value={quantity}
-            onChange={(e) => setQuantity(Math.max(1, parseInt(e.target.value) || 1))}
-            className="w-16 p-1 text-sm border border-gray-300 rounded text-center"
-            disabled={isLowStock}
-          />
+      </div>
+      
+      {/* Quantity and Add Controls - Mobile Optimized */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center bg-gray-100 rounded-xl p-1">
           <button
-            onClick={() => onAddToOrder(product, quantity)}
-            disabled={isLowStock}
-            className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
-              isLowStock 
-                ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                : 'bg-rose text-white hover:bg-coquelicot'
-            }`}
+            onClick={() => setQuantity(Math.max(1, quantity - 1))}
+            disabled={isLowStock || quantity <= 1}
+            className="w-10 h-10 bg-white rounded-lg shadow-sm flex items-center justify-center font-bold text-gray-600 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50 active:bg-gray-200 transition-colors"
           >
-            Agregar
+            −
+          </button>
+          <span className="mx-4 font-semibold text-lg min-w-8 text-center">
+            {quantity}
+          </span>
+          <button
+            onClick={() => setQuantity(quantity + 1)}
+            disabled={isLowStock}
+            className="w-10 h-10 bg-white rounded-lg shadow-sm flex items-center justify-center font-bold text-gray-600 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50 active:bg-gray-200 transition-colors"
+          >
+            +
           </button>
         </div>
+        
+        <button
+          onClick={handleAddToOrder}
+          disabled={isLowStock || isAdding}
+          className={`px-6 py-3 text-sm font-bold rounded-xl transition-all flex items-center gap-2 ${
+            isLowStock 
+              ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+              : isAdding
+              ? 'bg-aquamarine text-cobalt'
+              : 'bg-rose text-white hover:bg-coquelicot active:scale-95 shadow-md hover:shadow-lg'
+          }`}
+        >
+          {isAdding ? (
+            <>
+              <div className="w-4 h-4 border-2 border-cobalt border-t-transparent rounded-full animate-spin"></div>
+              Añadido
+            </>
+          ) : (
+            <>
+              <span>+</span>
+              Agregar
+            </>
+          )}
+        </button>
       </div>
     </div>
   );

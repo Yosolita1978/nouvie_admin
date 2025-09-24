@@ -11,7 +11,6 @@ export default function CustomerSelect({ onCustomerSelect, selectedCustomer }: C
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Fetch customers on mount
   useEffect(() => {
     async function fetchCustomers() {
       try {
@@ -34,15 +33,12 @@ export default function CustomerSelect({ onCustomerSelect, selectedCustomer }: C
     fetchCustomers();
   }, []);
 
-  // Filter customers based on search
   useEffect(() => {
     if (!searchTerm) {
       setFilteredCustomers(customers);
     } else {
       const filtered = customers.filter(customer =>
-        customer.nombreCompleto.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        customer.identificacion.toString().includes(searchTerm) ||
-        customer.email.toLowerCase().includes(searchTerm.toLowerCase())
+        customer.identificacion.toString().includes(searchTerm)
       );
       setFilteredCustomers(filtered);
     }
@@ -56,84 +52,87 @@ export default function CustomerSelect({ onCustomerSelect, selectedCustomer }: C
 
   if (loading) {
     return (
-      <div className="w-full p-4 border border-lapis rounded-lg bg-aquamarine/10">
-        <div className="animate-pulse text-cobalt">Cargando clientes...</div>
+      <div className="w-full p-4 border-2 border-lapis rounded-xl bg-aquamarine-10">
+        <div className="animate-pulse text-cobalt text-center">Cargando clientes...</div>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="w-full p-4 border border-coquelicot rounded-lg bg-coquelicot/10">
-        <div className="text-coquelicot font-medium">{error}</div>
+      <div className="w-full p-4 border-2 border-coquelicot rounded-xl bg-coquelicot-10">
+        <div className="text-coquelicot font-medium text-center">{error}</div>
       </div>
     );
   }
 
   return (
-    <div className="w-full space-y-2">
-      <label className="block text-sm font-medium text-gray-700 mb-2">
-        Seleccionar Cliente
+    <div className="w-full">
+      <label className="block text-base font-semibold text-gray-800 mb-3">
+        👤 Cliente
       </label>
       
-      {/* Selected Customer Display */}
+      {/* Selected Customer Display - Mobile Optimized */}
       {selectedCustomer && !isOpen && (
-        <div className="w-full p-4 border border-cobalt rounded-lg bg-cobalt/5 cursor-pointer"
+        <div className="w-full p-4 border-2 border-cobalt rounded-xl bg-cobalt-5 cursor-pointer active:bg-cobalt-10 transition-colors"
              onClick={() => setIsOpen(true)}>
           <div className="flex justify-between items-start">
-            <div>
-              <div className="font-medium text-cobalt">{selectedCustomer.nombreCompleto}</div>
-              <div className="text-sm text-gray-600">ID: {selectedCustomer.identificacion}</div>
-              <div className="text-sm text-gray-600">{selectedCustomer.email}</div>
+            <div className="flex-1 min-w-0">
+              <div className="font-semibold text-cobalt text-lg truncate">{selectedCustomer.nombreCompleto}</div>
+              <div className="text-sm text-gray-600 font-medium">CC: {selectedCustomer.identificacion}</div>
+              <div className="text-sm text-gray-600 truncate">{selectedCustomer.email}</div>
             </div>
-            <button className="text-rose hover:text-coquelicot text-sm font-medium">
+            <button className="ml-3 px-3 py-1 bg-rose text-white text-sm font-medium rounded-lg hover:bg-coquelicot active:bg-coquelicot transition-colors">
               Cambiar
             </button>
           </div>
         </div>
       )}
 
-      {/* Search Input */}
+      {/* Search Input - Mobile First */}
       {(!selectedCustomer || isOpen) && (
         <>
           <div className="relative">
             <input
-              type="text"
+              type="tel"
+              inputMode="numeric"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               onFocus={() => setIsOpen(true)}
-              placeholder="Buscar por nombre, ID o email..."
-              className="w-full p-4 text-lg border border-lapis rounded-lg focus:border-cobalt focus:ring-2 focus:ring-cobalt/20 outline-none"
+              placeholder="Ingresa cédula..."
+              className="w-full p-4 text-lg font-medium border-2 border-lapis rounded-xl focus:border-cobalt focus:ring-4 focus:ring-cobalt-10 outline-none transition-all bg-white"
+              autoComplete="off"
             />
             {searchTerm && (
               <button
                 onClick={() => setSearchTerm('')}
-                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                className="absolute right-4 top-1/2 transform -translate-y-1/2 w-8 h-8 flex items-center justify-center bg-gray-200 rounded-full text-gray-500 hover:bg-gray-300 active:bg-gray-400 transition-colors"
               >
                 ✕
               </button>
             )}
           </div>
 
-          {/* Customer List */}
+          {/* Customer List - Mobile Optimized */}
           {isOpen && (
-            <div className="max-h-60 overflow-y-auto border border-lapis rounded-lg bg-white shadow-lg">
+            <div className="mt-2 max-h-64 overflow-y-auto border-2 border-lapis rounded-xl bg-white shadow-xl">
               {filteredCustomers.length > 0 ? (
                 filteredCustomers.map((customer) => (
                   <button
                     key={customer.id}
                     onClick={() => handleCustomerSelect(customer)}
-                    className="w-full p-4 text-left hover:bg-aquamarine/10 border-b border-gray-100 last:border-b-0 focus:bg-aquamarine/20 focus:outline-none"
+                    className="w-full p-4 text-left hover:bg-aquamarine-10 active:bg-aquamarine-20 border-b border-gray-100 last:border-b-0 transition-colors"
                   >
-                    <div className="font-medium text-gray-900">{customer.nombreCompleto}</div>
-                    <div className="text-sm text-gray-600">ID: {customer.identificacion}</div>
-                    <div className="text-sm text-gray-600">{customer.email}</div>
-                    <div className="text-xs text-gray-500">{customer.ciudad}</div>
+                    <div className="font-semibold text-gray-900 text-lg">{customer.nombreCompleto}</div>
+                    <div className="text-sm text-cobalt font-medium">CC: {customer.identificacion}</div>
+                    <div className="text-sm text-gray-600 truncate">{customer.email}</div>
+                    <div className="text-xs text-gray-500 mt-1">{customer.ciudad}</div>
                   </button>
                 ))
               ) : (
-                <div className="p-4 text-center text-gray-500">
-                  No se encontraron clientes
+                <div className="p-6 text-center text-gray-500">
+                  <div className="text-4xl mb-2">🔍</div>
+                  <div>No se encontraron clientes</div>
                 </div>
               )}
             </div>
@@ -142,7 +141,7 @@ export default function CustomerSelect({ onCustomerSelect, selectedCustomer }: C
           {isOpen && (
             <button
               onClick={() => {setIsOpen(false); setSearchTerm('');}}
-              className="w-full p-2 text-sm text-gray-500 hover:text-gray-700"
+              className="w-full mt-2 p-3 text-center text-gray-600 hover:text-gray-800 bg-gray-50 rounded-xl transition-colors"
             >
               Cancelar
             </button>
